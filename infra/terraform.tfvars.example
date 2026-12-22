@@ -1,0 +1,11 @@
+# Replace the placeholder before planning. A cloud deployment incurs charges.
+# Never commit terraform.tfvars with account-specific configuration.
+admin_role_arn        = "arn:aws:iam::111122223333:role/ExampleEKSAdmin"
+confirm_paid_sandbox  = false
+
+# Default private-only Kubernetes API. For a temporary evaluation, set your
+# own public IP /32, e.g. the documentation-only address below.
+# public_api_cidrs = ["192.0.2.1/32"]
+#
+# For a cheaper disposable evaluation, use:
+# single_nat_gateway = true

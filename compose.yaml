@@ -1,0 +1,64 @@
+name: terraformeks-lab
+x-workload: &workload
+  build:
+    context: ./app
+    target: runtime
+  environment:
+    AWS_ACCESS_KEY_ID: demo
+    AWS_SECRET_ACCESS_KEY: demo
+    AWS_REGION: us-east-1
+    AWS_EC2_METADATA_DISABLED: "true"
+    S3_ENDPOINT_URL: http://aws:5000
+    ARTIFACT_BUCKET: portfolio-artifacts
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  read_only: true
+  tmpfs: ["/tmp"]
+
+services:
+  aws:
+    build:
+      context: ./app
+      target: emulator
+    environment:
+      AWS_ACCESS_KEY_ID: demo
+      AWS_SECRET_ACCESS_KEY: demo
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    networks: [demo]
+
+  init:
+    <<: *workload
+    command: ["python", "init_bucket.py"]
+    depends_on:
+      aws:
+        condition: service_healthy
+    networks: [demo]
+
+  app:
+    <<: *workload
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:${EKS_DEMO_PORT:-8081}:8080"]
+    networks: [demo, frontend]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/readyz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+networks:
+  demo:
+    internal: true
+  frontend:
+    driver: bridge

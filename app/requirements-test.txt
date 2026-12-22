@@ -1,0 +1,2 @@
+-r requirements.txt
+moto[server]==5.2.7
